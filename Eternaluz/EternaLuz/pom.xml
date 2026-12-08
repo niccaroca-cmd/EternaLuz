@@ -47,7 +47,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>cl.duoc.registro.Launcher</mainClass>
+                    <mainClass>cl.eternaluz.Launcher</mainClass>
                 </configuration>
             </plugin>
         </plugins>
