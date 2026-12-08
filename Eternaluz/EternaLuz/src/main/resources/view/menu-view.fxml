@@ -10,6 +10,7 @@
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="cl.eternaluz.controller.MenuController"
+      stylesheets="@../css/estilos.css"
       alignment="CENTER"
       spacing="25"
       prefWidth="800"
