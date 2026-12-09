@@ -6,6 +6,7 @@ import cl.eternaluz.model.Fallecido;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -51,6 +52,9 @@ public class PersonaController {
 
     @FXML
     private TextField txtLugarFallecimiento;
+
+    @FXML
+    private TextField txtFiltroPersona;
 
     @FXML
     private TableView<Persona> tablaPersonas;
@@ -110,7 +114,20 @@ public class PersonaController {
             return new SimpleStringProperty(tipo);
         });
 
-        tablaPersonas.setItems(listaPersonas);
+        FilteredList<Persona>personasFiltradas = new FilteredList<>(listaPersonas, p -> true);
+        tablaPersonas.setItems(personasFiltradas);
+
+        txtFiltroPersona.textProperty().addListener((observable, valorAnterior, nuevoValor) -> {
+
+            String filtro = nuevoValor.toLowerCase().trim();
+
+            personasFiltradas.setPredicate(persona ->
+                    filtro.isEmpty()
+                            || persona.getRut().toLowerCase().contains(filtro)
+                            || persona.getNombre().toLowerCase().contains(filtro)
+                            || persona.getApellido().toLowerCase().contains(filtro)
+            );
+        });
     }
 
     @FXML

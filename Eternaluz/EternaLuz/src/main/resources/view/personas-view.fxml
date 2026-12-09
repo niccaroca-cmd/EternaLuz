@@ -104,6 +104,9 @@
         <VBox spacing="8" HBox.hgrow="ALWAYS">
 
             <Label style="-fx-font-weight: bold;" text="Personas registradas" />
+            <TextField fx:id="txtFiltroPersona"
+                      promptText="Filtrar por un Rut, nombre o apellido" />
+
 
             <TableView fx:id="tablaPersonas" prefHeight="400" HBox.hgrow="ALWAYS">
 
