@@ -15,31 +15,36 @@ public class FallecidoDAO {
     // Registrar fallecido
     public boolean registrar(Fallecido fallecido) {
 
-        String sqlPersona = "INSERT INTO persona (rut, nombre, apellido, edad, domicilio) VALUES (?, ?, ?, ?, ?)";
-        String sqlFallecido = "INSERT INTO fallecido (rut, fecha_fallecimiento, lugar_fallecimiento) VALUES (?, ?, ?)";
+        String sqlPersona = "INSERT INTO persona " +
+                "(rut, nombre, apellido, edad, domicilio) VALUES (?, ?, ?, ?, ?)";
+
+        String sqlFallecido = "INSERT INTO fallecido " +
+                "(rut, fechaFallecimiento, lugarFallecimiento) VALUES (?, ?, ?)";
 
         try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
-                PreparedStatement psPersona = conexion.prepareStatement(sqlPersona);
+                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
 
-                psPersona.setString(1, fallecido.getRut());
-                psPersona.setString(2, fallecido.getNombre());
-                psPersona.setString(3, fallecido.getApellido());
-                psPersona.setInt(4, fallecido.getEdad());
-                psPersona.setString(5, fallecido.getDomicilio());
+                    psPersona.setString(1, fallecido.getRut());
+                    psPersona.setString(2, fallecido.getNombre());
+                    psPersona.setString(3, fallecido.getApellido());
+                    psPersona.setInt(4, fallecido.getEdad());
+                    psPersona.setString(5, fallecido.getDomicilio());
 
-                psPersona.executeUpdate();
+                    psPersona.executeUpdate();
+                }
 
-                PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido);
+                try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
 
-                psFallecido.setString(1, fallecido.getRut());
-                psFallecido.setString(2, fallecido.getFechaFallecimiento());
-                psFallecido.setString(3, fallecido.getLugarFallecimiento());
+                    psFallecido.setString(1, fallecido.getRut());
+                    psFallecido.setString(2, fallecido.getFechaFallecimiento());
+                    psFallecido.setString(3, fallecido.getLugarFallecimiento());
 
-                psFallecido.executeUpdate();
+                    psFallecido.executeUpdate();
+                }
 
                 conexion.commit();
                 return true;
@@ -61,7 +66,8 @@ public class FallecidoDAO {
 
         ArrayList<Fallecido> lista = new ArrayList<>();
 
-        String sql = "SELECT p.*, f.fecha_fallecimiento, f.lugar_fallecimiento " +
+        String sql = "SELECT p.rut, p.nombre, p.apellido, p.edad, " +
+                "p.domicilio, f.fechaFallecimiento, f.lugarFallecimiento " +
                 "FROM persona p INNER JOIN fallecido f ON p.rut = f.rut";
 
         try (Connection conexion = ConexionBD.getConnection();
@@ -76,8 +82,8 @@ public class FallecidoDAO {
                         rs.getString("apellido"),
                         rs.getInt("edad"),
                         rs.getString("domicilio"),
-                        rs.getString("fecha_fallecimiento"),
-                        rs.getString("lugar_fallecimiento")
+                        rs.getString("fechaFallecimiento"),
+                        rs.getString("lugarFallecimiento")
                 );
 
                 lista.add(fallecido);
@@ -93,7 +99,8 @@ public class FallecidoDAO {
     // Buscar fallecido por RUT
     public Fallecido buscarPorRut(String rut) {
 
-        String sql = "SELECT p.*, f.fecha_fallecimiento, f.lugar_fallecimiento " +
+        String sql = "SELECT p.rut, p.nombre, p.apellido, p.edad, " +
+                "p.domicilio, f.fechaFallecimiento, f.lugarFallecimiento " +
                 "FROM persona p INNER JOIN fallecido f ON p.rut = f.rut " +
                 "WHERE p.rut = ?";
 
@@ -112,8 +119,8 @@ public class FallecidoDAO {
                             rs.getString("apellido"),
                             rs.getInt("edad"),
                             rs.getString("domicilio"),
-                            rs.getString("fecha_fallecimiento"),
-                            rs.getString("lugar_fallecimiento")
+                            rs.getString("fechaFallecimiento"),
+                            rs.getString("lugarFallecimiento")
                     );
                 }
             }
@@ -128,34 +135,48 @@ public class FallecidoDAO {
     // Modificar fallecido
     public boolean modificar(Fallecido fallecido) {
 
-        String sqlPersona = "UPDATE persona SET nombre = ?, apellido = ?, edad = ?, domicilio = ? WHERE rut = ?";
-        String sqlFallecido = "UPDATE fallecido SET fecha_fallecimiento = ?, lugar_fallecimiento = ? WHERE rut = ?";
+        String sqlPersona = "UPDATE persona SET nombre = ?, apellido = ?, " +
+                "edad = ?, domicilio = ? WHERE rut = ?";
+
+        String sqlFallecido = "UPDATE fallecido SET fechaFallecimiento = ?, " +
+                "lugarFallecimiento = ? WHERE rut = ?";
 
         try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
-                PreparedStatement psPersona = conexion.prepareStatement(sqlPersona);
+                int personaActualizada;
 
-                psPersona.setString(1, fallecido.getNombre());
-                psPersona.setString(2, fallecido.getApellido());
-                psPersona.setInt(3, fallecido.getEdad());
-                psPersona.setString(4, fallecido.getDomicilio());
-                psPersona.setString(5, fallecido.getRut());
+                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
 
-                psPersona.executeUpdate();
+                    psPersona.setString(1, fallecido.getNombre());
+                    psPersona.setString(2, fallecido.getApellido());
+                    psPersona.setInt(3, fallecido.getEdad());
+                    psPersona.setString(4, fallecido.getDomicilio());
+                    psPersona.setString(5, fallecido.getRut());
 
-                PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido);
+                    personaActualizada = psPersona.executeUpdate();
+                }
 
-                psFallecido.setString(1, fallecido.getFechaFallecimiento());
-                psFallecido.setString(2, fallecido.getLugarFallecimiento());
-                psFallecido.setString(3, fallecido.getRut());
+                int fallecidoActualizado;
 
-                psFallecido.executeUpdate();
+                try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
 
-                conexion.commit();
-                return true;
+                    psFallecido.setString(1, fallecido.getFechaFallecimiento());
+                    psFallecido.setString(2, fallecido.getLugarFallecimiento());
+                    psFallecido.setString(3, fallecido.getRut());
+
+                    fallecidoActualizado = psFallecido.executeUpdate();
+                }
+
+                if (personaActualizada > 0 && fallecidoActualizado > 0) {
+                    conexion.commit();
+                    return true;
+                } else {
+                    conexion.rollback();
+                    return false;
+                }
 
             } catch (SQLException e) {
                 conexion.rollback();
@@ -180,17 +201,25 @@ public class FallecidoDAO {
             conexion.setAutoCommit(false);
 
             try {
-                PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido);
-                psFallecido.setString(1, rut);
-                psFallecido.executeUpdate();
+                try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
+                    psFallecido.setString(1, rut);
+                    psFallecido.executeUpdate();
+                }
 
-                PreparedStatement psPersona = conexion.prepareStatement(sqlPersona);
-                psPersona.setString(1, rut);
+                int resultado;
 
-                int resultado = psPersona.executeUpdate();
+                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
+                    psPersona.setString(1, rut);
+                    resultado = psPersona.executeUpdate();
+                }
 
-                conexion.commit();
-                return resultado > 0;
+                if (resultado > 0) {
+                    conexion.commit();
+                    return true;
+                } else {
+                    conexion.rollback();
+                    return false;
+                }
 
             } catch (SQLException e) {
                 conexion.rollback();
@@ -204,4 +233,3 @@ public class FallecidoDAO {
         }
     }
 }
-

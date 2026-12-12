@@ -15,31 +15,36 @@ public class ClienteDAO {
     // Registrar cliente
     public boolean registrar(Cliente cliente) {
 
-        String sqlPersona = "INSERT INTO persona (rut, nombre, apellido, edad, domicilio) VALUES (?, ?, ?, ?, ?)";
-        String sqlCliente = "INSERT INTO cliente (rut, telefono, correo) VALUES (?, ?, ?)";
+        String sqlPersona = "INSERT INTO persona " +
+                "(rut, nombre, apellido, edad, domicilio) VALUES (?, ?, ?, ?, ?)";
 
-        try (Connection conexion = ConexionBD.getConnection();) {
+        String sqlCliente = "INSERT INTO cliente " +
+                "(rut, telefono, correo) VALUES (?, ?, ?)";
+
+        try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
-                PreparedStatement psPersona = conexion.prepareStatement(sqlPersona);
+                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
 
-                psPersona.setString(1, cliente.getRut());
-                psPersona.setString(2, cliente.getNombre());
-                psPersona.setString(3, cliente.getApellido());
-                psPersona.setInt(4, cliente.getEdad());
-                psPersona.setString(5, cliente.getDomicilio());
+                    psPersona.setString(1, cliente.getRut());
+                    psPersona.setString(2, cliente.getNombre());
+                    psPersona.setString(3, cliente.getApellido());
+                    psPersona.setInt(4, cliente.getEdad());
+                    psPersona.setString(5, cliente.getDomicilio());
 
-                psPersona.executeUpdate();
+                    psPersona.executeUpdate();
+                }
 
-                PreparedStatement psCliente = conexion.prepareStatement(sqlCliente);
+                try (PreparedStatement psCliente = conexion.prepareStatement(sqlCliente)) {
 
-                psCliente.setString(1, cliente.getRut());
-                psCliente.setString(2, cliente.getTelefono());
-                psCliente.setString(3, cliente.getCorreo());
+                    psCliente.setString(1, cliente.getRut());
+                    psCliente.setString(2, cliente.getTelefono());
+                    psCliente.setString(3, cliente.getCorreo());
 
-                psCliente.executeUpdate();
+                    psCliente.executeUpdate();
+                }
 
                 conexion.commit();
                 return true;
@@ -61,7 +66,8 @@ public class ClienteDAO {
 
         ArrayList<Cliente> lista = new ArrayList<>();
 
-        String sql = "SELECT p.*, c.telefono, c.correo " +
+        String sql = "SELECT p.rut, p.nombre, p.apellido, p.edad, " +
+                "p.domicilio, c.telefono, c.correo " +
                 "FROM persona p INNER JOIN cliente c ON p.rut = c.rut";
 
         try (Connection conexion = ConexionBD.getConnection();
@@ -93,7 +99,8 @@ public class ClienteDAO {
     // Buscar cliente por RUT
     public Cliente buscarPorRut(String rut) {
 
-        String sql = "SELECT p.*, c.telefono, c.correo " +
+        String sql = "SELECT p.rut, p.nombre, p.apellido, p.edad, " +
+                "p.domicilio, c.telefono, c.correo " +
                 "FROM persona p INNER JOIN cliente c ON p.rut = c.rut " +
                 "WHERE p.rut = ?";
 
@@ -128,34 +135,47 @@ public class ClienteDAO {
     // Modificar cliente
     public boolean modificar(Cliente cliente) {
 
-        String sqlPersona = "UPDATE persona SET nombre = ?, apellido = ?, edad = ?, domicilio = ? WHERE rut = ?";
+        String sqlPersona = "UPDATE persona SET nombre = ?, apellido = ?, " +
+                "edad = ?, domicilio = ? WHERE rut = ?";
+
         String sqlCliente = "UPDATE cliente SET telefono = ?, correo = ? WHERE rut = ?";
 
-        try (Connection conexion = ConexionBD.getConnection();) {
+        try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
-                PreparedStatement psPersona = conexion.prepareStatement(sqlPersona);
+                int personaActualizada;
 
-                psPersona.setString(1, cliente.getNombre());
-                psPersona.setString(2, cliente.getApellido());
-                psPersona.setInt(3, cliente.getEdad());
-                psPersona.setString(4, cliente.getDomicilio());
-                psPersona.setString(5, cliente.getRut());
+                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
 
-                psPersona.executeUpdate();
+                    psPersona.setString(1, cliente.getNombre());
+                    psPersona.setString(2, cliente.getApellido());
+                    psPersona.setInt(3, cliente.getEdad());
+                    psPersona.setString(4, cliente.getDomicilio());
+                    psPersona.setString(5, cliente.getRut());
 
-                PreparedStatement psCliente = conexion.prepareStatement(sqlCliente);
+                    personaActualizada = psPersona.executeUpdate();
+                }
 
-                psCliente.setString(1, cliente.getTelefono());
-                psCliente.setString(2, cliente.getCorreo());
-                psCliente.setString(3, cliente.getRut());
+                int clienteActualizado;
 
-                psCliente.executeUpdate();
+                try (PreparedStatement psCliente = conexion.prepareStatement(sqlCliente)) {
 
-                conexion.commit();
-                return true;
+                    psCliente.setString(1, cliente.getTelefono());
+                    psCliente.setString(2, cliente.getCorreo());
+                    psCliente.setString(3, cliente.getRut());
+
+                    clienteActualizado = psCliente.executeUpdate();
+                }
+
+                if (personaActualizada > 0 && clienteActualizado > 0) {
+                    conexion.commit();
+                    return true;
+                } else {
+                    conexion.rollback();
+                    return false;
+                }
 
             } catch (SQLException e) {
                 conexion.rollback();
@@ -175,22 +195,30 @@ public class ClienteDAO {
         String sqlCliente = "DELETE FROM cliente WHERE rut = ?";
         String sqlPersona = "DELETE FROM persona WHERE rut = ?";
 
-        try (Connection conexion = ConexionBD.getConnection();) {
+        try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
-                PreparedStatement psCliente = conexion.prepareStatement(sqlCliente);
-                psCliente.setString(1, rut);
-                psCliente.executeUpdate();
+                try (PreparedStatement psCliente = conexion.prepareStatement(sqlCliente)) {
+                    psCliente.setString(1, rut);
+                    psCliente.executeUpdate();
+                }
 
-                PreparedStatement psPersona = conexion.prepareStatement(sqlPersona);
-                psPersona.setString(1, rut);
+                int resultado;
 
-                int resultado = psPersona.executeUpdate();
+                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
+                    psPersona.setString(1, rut);
+                    resultado = psPersona.executeUpdate();
+                }
 
-                conexion.commit();
-                return resultado > 0;
+                if (resultado > 0) {
+                    conexion.commit();
+                    return true;
+                } else {
+                    conexion.rollback();
+                    return false;
+                }
 
             } catch (SQLException e) {
                 conexion.rollback();

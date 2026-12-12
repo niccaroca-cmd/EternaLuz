@@ -3,6 +3,8 @@ package cl.eternaluz.controller;
 import cl.eternaluz.model.Persona;
 import cl.eternaluz.model.Cliente;
 import cl.eternaluz.model.Fallecido;
+import cl.eternaluz.dao.ClienteDAO;
+import cl.eternaluz.dao.FallecidoDAO;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -17,10 +19,12 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import java.io.IOException;
 import java.util.Optional;
-
 import javafx.scene.control.ButtonType;
 
 public class PersonaController {
+
+    private ClienteDAO clienteDAO = new ClienteDAO();
+    private FallecidoDAO fallecidoDAO = new FallecidoDAO();
 
     @FXML
     private ComboBox<String> cbTipoPersona;
@@ -164,63 +168,62 @@ public class PersonaController {
     public void registrarPersona() {
 
         String tipo = cbTipoPersona.getValue();
-        String rut = txtRut.getText();
-        String nombre = txtNombre.getText();
-        String apellido = txtApellido.getText();
-        String domicilio = txtDomicilio.getText();
-
-        if (tipo == null || rut.isEmpty() || nombre.isEmpty()
-                || apellido.isEmpty() || txtEdad.getText().isEmpty()
-                || domicilio.isEmpty()) {
-
-            lblMensaje.setText("Complete los datos obligatorios");
-            return;
-        }
 
         try {
 
             int edad = Integer.parseInt(txtEdad.getText());
 
-            Persona persona;
+            if (tipo == null || txtRut.getText().isEmpty()
+                    || txtNombre.getText().isEmpty()
+                    || txtApellido.getText().isEmpty()
+                    || txtDomicilio.getText().isEmpty()) {
+
+                lblMensaje.setText("Complete los datos obligatorios");
+                return;
+            }
+
+            boolean resultado;
 
             if (tipo.equals("Cliente")) {
 
-                persona = new Cliente(
-                        rut,
-                        nombre,
-                        apellido,
+                Cliente cliente = new Cliente(
+                        txtRut.getText(),
+                        txtNombre.getText(),
+                        txtApellido.getText(),
                         edad,
-                        domicilio,
+                        txtDomicilio.getText(),
                         txtTelefono.getText(),
                         txtCorreo.getText()
                 );
 
+                resultado = clienteDAO.registrar(cliente);
+
             } else {
 
-                persona = new Fallecido(
-                        rut,
-                        nombre,
-                        apellido,
+                Fallecido fallecido = new Fallecido(
+                        txtRut.getText(),
+                        txtNombre.getText(),
+                        txtApellido.getText(),
                         edad,
-                        domicilio,
+                        txtDomicilio.getText(),
                         txtFechaFallecimiento.getText(),
                         txtLugarFallecimiento.getText()
                 );
+
+                resultado = fallecidoDAO.registrar(fallecido);
             }
 
-            listaPersonas.add(persona);
-
-            limpiarFormulario();
-
-            lblMensaje.setText("Persona registrada correctamente");
+            if (resultado) {
+                lblMensaje.setText("Persona registrada correctamente");
+                limpiarFormulario();
+            } else {
+                lblMensaje.setText("No se pudo registrar la persona");
+            }
 
         } catch (NumberFormatException e) {
-
             lblMensaje.setText("La edad debe ser un número");
-
         }
     }
-
     @FXML
     public void buscarPersona() {
 
