@@ -19,6 +19,10 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import java.io.IOException;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import java.util.Optional;
+
 
 public class ServicioController {
 
@@ -102,10 +106,36 @@ public class ServicioController {
         });
 
         tablaServicios.setItems(listaServicios);
+        tablaServicios.getSelectionModel().selectedItemProperty().addListener(
+                (observable, servicioAnterior, servicioSeleccionado) -> {
+
+                    if (servicioSeleccionado != null) {
+                        txtCodigo.setText(String.valueOf(servicioSeleccionado.getCodigo()));
+                        txtNombre.setText(servicioSeleccionado.getNombre());
+                        txtDescripcion.setText(servicioSeleccionado.getDescripcion());
+                        txtPrecio.setText(String.valueOf(servicioSeleccionado.getPrecio()));
+
+                        if (servicioSeleccionado instanceof ServicioSepultura) {
+                            ServicioSepultura sepultura = (ServicioSepultura) servicioSeleccionado;
+                            cbTipoServicio.setValue("Sepultura");
+                            txtTipoSepultura.setText(sepultura.getTipoSepultura());
+                            txtTipoCremacion.clear();
+
+                        } else {
+                            ServicioCremacion cremacion = (ServicioCremacion) servicioSeleccionado;
+                            cbTipoServicio.setValue("Cremación");
+                            txtTipoCremacion.setText(cremacion.getTipoCremacion());
+                            txtTipoSepultura.clear();
+                        }
+                        lblMensaje.setText("Servicio seleccionado");
+                    }
+                }
+        );
     }
 
     @FXML
     public void registrarServicio() {
+
 
         String tipo = cbTipoServicio.getValue();
 
@@ -120,6 +150,12 @@ public class ServicioController {
         try {
 
             int codigo = Integer.parseInt(txtCodigo.getText());
+            for (ServicioFunerario existente : listaServicios){
+                if(existente.getCodigo() == codigo) {
+                    lblMensaje.setText("Ya esiste un servicio con ese codigo");
+                    return;
+                }
+            }
             double precio = Double.parseDouble(txtPrecio.getText());
 
             ServicioFunerario servicio;
@@ -285,13 +321,24 @@ public class ServicioController {
                 ServicioFunerario servicio = listaServicios.get(i);
 
                 if (servicio.getCodigo() == codigoBuscar) {
+                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+                    alert.setTitle("Confirmar eliminacion");
+                    alert.setHeaderText("¿esta seguro de eliminar este servicio?");
+                    alert.setContentText("codigo del servicio" + codigoBuscar);
 
-                    listaServicios.remove(i);
+                    Optional<ButtonType> resultado = alert.showAndWait();
+                    if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
 
-                    limpiarFormulario();
+                        listaServicios.remove(i);
 
-                    lblMensaje.setText("Servicio eliminado correctamente");
-                    return;
+                        limpiarFormulario();
+
+                        lblMensaje.setText("Servicio eliminado correctamente");
+                        return;
+                    } else {
+                        lblMensaje.setText("Eliminacion cancelada");
+                        return;
+                    }
                 }
             }
 

@@ -8,11 +8,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.beans.property.SimpleStringProperty;
 
 import javafx.event.ActionEvent;
@@ -20,6 +16,9 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import java.io.IOException;
+import java.util.Optional;
+
+import javafx.scene.control.ButtonType;
 
 public class PersonaController {
 
@@ -116,6 +115,37 @@ public class PersonaController {
 
         FilteredList<Persona>personasFiltradas = new FilteredList<>(listaPersonas, p -> true);
         tablaPersonas.setItems(personasFiltradas);
+        tablaPersonas.getSelectionModel().selectedItemProperty().addListener((observable, personaAnterior, personaSeleccionada) -> {
+            if (personaSeleccionada != null){
+
+                txtRut.setText(personaSeleccionada.getRut());
+                txtNombre.setText(personaSeleccionada.getNombre());
+                txtApellido.setText(personaSeleccionada.getApellido());
+                txtEdad.setText(String.valueOf(personaSeleccionada.getEdad()));
+                txtDomicilio.setText(personaSeleccionada.getDomicilio());
+
+                if (personaSeleccionada instanceof Cliente){
+                    Cliente cliente =(Cliente) personaSeleccionada;
+                    cbTipoPersona.setValue("Cliente");
+                    txtTelefono.setText(cliente.getTelefono());
+                    txtCorreo.setText(cliente.getCorreo());
+
+                    txtFechaFallecimiento.clear();
+                    txtLugarFallecimiento.clear();
+                }else {
+                    Fallecido fallecido =(Fallecido) personaSeleccionada;
+                    cbTipoPersona.setValue("Fallecido");
+                    txtFechaFallecimiento.setText(fallecido.getFechaFallecimiento());
+                    txtLugarFallecimiento.setText(fallecido.getLugarFallecimiento());
+
+                    txtTelefono.clear();
+                    txtCorreo.clear();
+
+                }
+                lblMensaje.setText("persona Seleccionada");
+            }
+        });
+
 
         txtFiltroPersona.textProperty().addListener((observable, valorAnterior, nuevoValor) -> {
 
@@ -311,13 +341,23 @@ public class PersonaController {
             Persona persona = listaPersonas.get(i);
 
             if (persona.getRut().equalsIgnoreCase(rut)) {
+                Alert alerta = new Alert(Alert.AlertType.CONFIRMATION);
+                alerta.setTitle("Confirmar eliminacion");
+                alerta.setHeaderText("¿esta seguro de eliminar esta persona?");
+                alerta.getButtonTypes().setAll(ButtonType.OK,ButtonType.CANCEL);
+                Optional<ButtonType>resultado=alerta.showAndWait();
+                if (resultado.isPresent() && resultado.get()== ButtonType.OK ) {
 
-                listaPersonas.remove(i);
+                    listaPersonas.remove(i);
 
-                limpiarFormulario();
+                    limpiarFormulario();
 
-                lblMensaje.setText("Persona eliminada correctamente");
-                return;
+                    lblMensaje.setText("Persona eliminada correctamente");
+                    return;
+                } else{
+                    lblMensaje.setText("Eliminacion cancelado");
+                    return;
+                }
             }
         }
 
