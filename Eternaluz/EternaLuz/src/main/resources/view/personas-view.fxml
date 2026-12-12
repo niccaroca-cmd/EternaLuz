@@ -13,7 +13,10 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox spacing="12" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="cl.eternaluz.controller.PersonaController">
+<VBox spacing="12" xmlns="http://javafx.com/javafx/26"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="cl.eternaluz.controller.PersonaController"
+      stylesheets="@../css/estilos.css">
 
     <padding>
         <Insets bottom="15" left="15" right="15" top="15" />
@@ -101,6 +104,9 @@
         <VBox spacing="8" HBox.hgrow="ALWAYS">
 
             <Label style="-fx-font-weight: bold;" text="Personas registradas" />
+            <TextField fx:id="txtFiltroPersona"
+                      promptText="Filtrar por un Rut, nombre o apellido" />
+
 
             <TableView fx:id="tablaPersonas" prefHeight="400" HBox.hgrow="ALWAYS">
 
