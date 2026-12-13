@@ -15,10 +15,9 @@ public class ClienteDAO {
     private PersonaDAO personaDAO = new PersonaDAO();
 
     // Registrar cliente
-    public boolean registrar(Cliente cliente) {
 
-        String sqlPersona = "INSERT INTO persona " +
-                "(rut, nombre, apellido, edad, domicilio) VALUES (?, ?, ?, ?, ?)";
+    // Registrar cliente
+    public boolean registrar(Cliente cliente) {
 
         String sqlCliente = "INSERT INTO cliente " +
                 "(rut, telefono, correo) VALUES (?, ?, ?)";
@@ -28,17 +27,10 @@ public class ClienteDAO {
             conexion.setAutoCommit(false);
 
             try {
-                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
+                // Registrar los datos comunes de persona
+                personaDAO.registrar(conexion, cliente);
 
-                    psPersona.setString(1, cliente.getRut());
-                    psPersona.setString(2, cliente.getNombre());
-                    psPersona.setString(3, cliente.getApellido());
-                    psPersona.setInt(4, cliente.getEdad());
-                    psPersona.setString(5, cliente.getDomicilio());
-
-                    psPersona.executeUpdate();
-                }
-
+                // Registrar los datos específicos del cliente
                 try (PreparedStatement psCliente = conexion.prepareStatement(sqlCliente)) {
 
                     psCliente.setString(1, cliente.getRut());
@@ -62,6 +54,7 @@ public class ClienteDAO {
             return false;
         }
     }
+
 
     // Listar clientes
     public ArrayList<Cliente> listar() {

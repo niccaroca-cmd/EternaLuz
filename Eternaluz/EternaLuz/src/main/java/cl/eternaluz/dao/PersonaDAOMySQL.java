@@ -9,8 +9,8 @@ import java.util.ArrayList;
 
 public class PersonaDAOMySQL implements IPersonaDAO {
 
-    private ClienteDAO clienteDAO = new ClienteDAO();
-    private FallecidoDAO fallecidoDAO = new FallecidoDAO();
+    private final ClienteDAO clienteDAO = new ClienteDAO();
+    private final FallecidoDAO fallecidoDAO = new FallecidoDAO();
 
     @Override
     public boolean registrar(Persona persona) throws PersistenciaException {
@@ -85,22 +85,30 @@ public class PersonaDAOMySQL implements IPersonaDAO {
         return true;
     }
 
+
     @Override
     public boolean eliminar(String rut) throws PersistenciaException {
 
         Cliente cliente = clienteDAO.buscarPorRut(rut);
 
         if (cliente != null) {
-            return clienteDAO.eliminar(rut);
+            if (!clienteDAO.eliminar(rut)) {
+                throw new PersistenciaException("No se pudo eliminar el cliente");
+            }
+            return true;
         }
 
         Fallecido fallecido = fallecidoDAO.buscarPorRut(rut);
 
         if (fallecido != null) {
-            return fallecidoDAO.eliminar(rut);
+            if (!fallecidoDAO.eliminar(rut)) {
+                throw new PersistenciaException("No se pudo eliminar el fallecido");
+            }
+            return true;
         }
 
-        return false;
+        throw new PersistenciaException("No existe una persona con el RUT indicado");
     }
+
 }
 

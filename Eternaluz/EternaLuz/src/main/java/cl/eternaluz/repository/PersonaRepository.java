@@ -12,7 +12,7 @@ import java.util.ArrayList;
 
 public class PersonaRepository {
 
-    private IPersonaDAO personaDAO;
+    private final IPersonaDAO personaDAO;
 
     public PersonaRepository() {
         personaDAO = new PersonaDAOMySQL();
@@ -72,10 +72,17 @@ public class PersonaRepository {
         }
     }
 
+
     public boolean eliminarCliente(String rut) {
         try {
-            Cliente cliente = (Cliente) personaDAO.buscarPorRut(rut);
-            return cliente != null && personaDAO.eliminar(rut);
+            Persona persona = personaDAO.buscarPorRut(rut);
+
+            if (persona instanceof Cliente) {
+                return personaDAO.eliminar(rut);
+            }
+
+            return false;
+
         } catch (PersistenciaException e) {
             System.out.println(e.getMessage());
             return false;
@@ -84,11 +91,18 @@ public class PersonaRepository {
 
     public boolean eliminarFallecido(String rut) {
         try {
-            Fallecido fallecido = (Fallecido) personaDAO.buscarPorRut(rut);
-            return fallecido != null && personaDAO.eliminar(rut);
+            Persona persona = personaDAO.buscarPorRut(rut);
+
+            if (persona instanceof Fallecido) {
+                return personaDAO.eliminar(rut);
+            }
+
+            return false;
+
         } catch (PersistenciaException e) {
             System.out.println(e.getMessage());
             return false;
         }
     }
+
 }

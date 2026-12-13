@@ -22,7 +22,7 @@ import javafx.scene.control.ButtonType;
 
 public class PersonaController {
 
-    private PersonaRepository personaRepository = new PersonaRepository();
+    private final PersonaRepository personaRepository = new PersonaRepository();
 
     @FXML
     private ComboBox<String> cbTipoPersona;
@@ -170,21 +170,29 @@ public class PersonaController {
 
         try {
 
-            int edad = Integer.parseInt(txtEdad.getText());
-
-            if (tipo == null || txtRut.getText().isEmpty()
-                    || txtNombre.getText().isEmpty()
-                    || txtApellido.getText().isEmpty()
-                    || txtDomicilio.getText().isEmpty()) {
+            if (tipo == null || txtRut.getText().trim().isEmpty()
+                    || txtNombre.getText().trim().isEmpty()
+                    || txtApellido.getText().trim().isEmpty()
+                    || txtEdad.getText().trim().isEmpty()
+                    || txtDomicilio.getText().trim().isEmpty()) {
 
                 lblMensaje.setText("Complete los datos obligatorios");
                 return;
             }
-
+            int edad = Integer.parseInt(txtEdad.getText().trim());
+            if (edad <= 0) {
+                lblMensaje.setText("La edad debe ser mayor que cero");
+                return;
+            }
             boolean resultado;
 
             if (tipo.equals("Cliente")) {
+                if (txtTelefono.getText().trim().isEmpty()
+                        || txtCorreo.getText().trim().isEmpty()) {
 
+                    lblMensaje.setText("Complete el teléfono y correo del cliente");
+                    return;
+                }
                 Cliente cliente = new Cliente(
                         txtRut.getText(),
                         txtNombre.getText(),
@@ -198,6 +206,13 @@ public class PersonaController {
                 resultado = personaRepository.registrar(cliente);
 
             } else {
+
+                if (txtFechaFallecimiento.getText().trim().isEmpty()
+                        || txtLugarFallecimiento.getText().trim().isEmpty()) {
+
+                    lblMensaje.setText("Complete la fecha y lugar de fallecimiento");
+                    return;
+                }
 
                 Fallecido fallecido = new Fallecido(
                         txtRut.getText(),
@@ -283,45 +298,80 @@ public class PersonaController {
     }
 
 
+
     @FXML
     public void modificarPersona() {
 
-        String rut = txtRut.getText();
+        String rut = txtRut.getText().trim();
 
-        if (rut.isEmpty()) {
-            lblMensaje.setText("Ingrese el RUT de la persona");
+        // Validar datos generales
+        if (rut.isEmpty()
+                || txtNombre.getText().trim().isEmpty()
+                || txtApellido.getText().trim().isEmpty()
+                || txtEdad.getText().trim().isEmpty()
+                || txtDomicilio.getText().trim().isEmpty()) {
+
+            lblMensaje.setText("Complete todos los datos obligatorios");
             return;
         }
 
         try {
+
+            // Buscar persona en la lista
             for (Persona persona : listaPersonas) {
 
                 if (persona.getRut().equalsIgnoreCase(rut)) {
 
-                    persona.setNombre(txtNombre.getText());
-                    persona.setApellido(txtApellido.getText());
-                    persona.setEdad(Integer.parseInt(txtEdad.getText()));
-                    persona.setDomicilio(txtDomicilio.getText());
+                    // Validar edad
+                    int edad = Integer.parseInt(txtEdad.getText().trim());
+
+                    if (edad <= 0) {
+                        lblMensaje.setText("La edad debe ser mayor que cero");
+                        return;
+                    }
+
+                    // Actualizar datos generales
+                    persona.setNombre(txtNombre.getText().trim());
+                    persona.setApellido(txtApellido.getText().trim());
+                    persona.setEdad(edad);
+                    persona.setDomicilio(txtDomicilio.getText().trim());
 
                     boolean resultado;
 
+                    // Modificar cliente
                     if (persona instanceof Cliente) {
 
+                        if (txtTelefono.getText().trim().isEmpty()
+                                || txtCorreo.getText().trim().isEmpty()) {
+
+                            lblMensaje.setText("Complete el teléfono y correo del cliente");
+                            return;
+                        }
+
                         Cliente cliente = (Cliente) persona;
-                        cliente.setTelefono(txtTelefono.getText());
-                        cliente.setCorreo(txtCorreo.getText());
+                        cliente.setTelefono(txtTelefono.getText().trim());
+                        cliente.setCorreo(txtCorreo.getText().trim());
 
                         resultado = personaRepository.modificar(cliente);
 
                     } else {
 
+                        // Validar datos del fallecido
+                        if (txtFechaFallecimiento.getText().trim().isEmpty()
+                                || txtLugarFallecimiento.getText().trim().isEmpty()) {
+
+                            lblMensaje.setText("Complete la fecha y lugar de fallecimiento");
+                            return;
+                        }
+
                         Fallecido fallecido = (Fallecido) persona;
-                        fallecido.setFechaFallecimiento(txtFechaFallecimiento.getText());
-                        fallecido.setLugarFallecimiento(txtLugarFallecimiento.getText());
+                        fallecido.setFechaFallecimiento(txtFechaFallecimiento.getText().trim());
+                        fallecido.setLugarFallecimiento(txtLugarFallecimiento.getText().trim());
 
                         resultado = personaRepository.modificar(fallecido);
                     }
 
+                    // Comprobar resultado
                     if (resultado) {
                         listaPersonas.setAll(personaRepository.listar());
                         lblMensaje.setText("Persona modificada correctamente");
@@ -339,7 +389,6 @@ public class PersonaController {
             lblMensaje.setText("La edad debe ser un número");
         }
     }
-
 
     @FXML
     public void eliminarPersona() {
