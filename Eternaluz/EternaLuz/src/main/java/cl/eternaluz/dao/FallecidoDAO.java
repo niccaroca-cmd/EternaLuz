@@ -11,12 +11,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 public class FallecidoDAO {
+    private PersonaDAO personaDAO = new PersonaDAO();
 
     // Registrar fallecido
-    public boolean registrar(Fallecido fallecido) {
 
-        String sqlPersona = "INSERT INTO persona " +
-                "(rut, nombre, apellido, edad, domicilio) VALUES (?, ?, ?, ?, ?)";
+    public boolean registrar(Fallecido fallecido) {
 
         String sqlFallecido = "INSERT INTO fallecido " +
                 "(rut, fechaFallecimiento, lugarFallecimiento) VALUES (?, ?, ?)";
@@ -26,17 +25,10 @@ public class FallecidoDAO {
             conexion.setAutoCommit(false);
 
             try {
-                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
+                // Registrar los datos comunes de persona
+                personaDAO.registrar(conexion, fallecido);
 
-                    psPersona.setString(1, fallecido.getRut());
-                    psPersona.setString(2, fallecido.getNombre());
-                    psPersona.setString(3, fallecido.getApellido());
-                    psPersona.setInt(4, fallecido.getEdad());
-                    psPersona.setString(5, fallecido.getDomicilio());
-
-                    psPersona.executeUpdate();
-                }
-
+                // Registrar los datos específicos del fallecido
                 try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
 
                     psFallecido.setString(1, fallecido.getRut());
@@ -133,10 +125,8 @@ public class FallecidoDAO {
     }
 
     // Modificar fallecido
-    public boolean modificar(Fallecido fallecido) {
 
-        String sqlPersona = "UPDATE persona SET nombre = ?, apellido = ?, " +
-                "edad = ?, domicilio = ? WHERE rut = ?";
+    public boolean modificar(Fallecido fallecido) {
 
         String sqlFallecido = "UPDATE fallecido SET fechaFallecimiento = ?, " +
                 "lugarFallecimiento = ? WHERE rut = ?";
@@ -146,19 +136,10 @@ public class FallecidoDAO {
             conexion.setAutoCommit(false);
 
             try {
-                int personaActualizada;
+                // Modificar los datos comunes de persona
+                boolean personaActualizada = personaDAO.modificar(conexion, fallecido);
 
-                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
-
-                    psPersona.setString(1, fallecido.getNombre());
-                    psPersona.setString(2, fallecido.getApellido());
-                    psPersona.setInt(3, fallecido.getEdad());
-                    psPersona.setString(4, fallecido.getDomicilio());
-                    psPersona.setString(5, fallecido.getRut());
-
-                    personaActualizada = psPersona.executeUpdate();
-                }
-
+                // Modificar los datos específicos del fallecido
                 int fallecidoActualizado;
 
                 try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
@@ -170,7 +151,7 @@ public class FallecidoDAO {
                     fallecidoActualizado = psFallecido.executeUpdate();
                 }
 
-                if (personaActualizada > 0 && fallecidoActualizado > 0) {
+                if (personaActualizada && fallecidoActualizado > 0) {
                     conexion.commit();
                     return true;
                 } else {
@@ -191,29 +172,26 @@ public class FallecidoDAO {
     }
 
     // Eliminar fallecido
+
     public boolean eliminar(String rut) {
 
         String sqlFallecido = "DELETE FROM fallecido WHERE rut = ?";
-        String sqlPersona = "DELETE FROM persona WHERE rut = ?";
 
         try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
+                // Eliminar los datos específicos del fallecido
                 try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
                     psFallecido.setString(1, rut);
                     psFallecido.executeUpdate();
                 }
 
-                int resultado;
+                // Eliminar los datos comunes de persona
+                boolean personaEliminada = personaDAO.eliminar(conexion, rut);
 
-                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
-                    psPersona.setString(1, rut);
-                    resultado = psPersona.executeUpdate();
-                }
-
-                if (resultado > 0) {
+                if (personaEliminada) {
                     conexion.commit();
                     return true;
                 } else {

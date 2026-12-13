@@ -12,6 +12,8 @@ import java.util.ArrayList;
 
 public class ClienteDAO {
 
+    private PersonaDAO personaDAO = new PersonaDAO();
+
     // Registrar cliente
     public boolean registrar(Cliente cliente) {
 
@@ -133,10 +135,8 @@ public class ClienteDAO {
     }
 
     // Modificar cliente
-    public boolean modificar(Cliente cliente) {
 
-        String sqlPersona = "UPDATE persona SET nombre = ?, apellido = ?, " +
-                "edad = ?, domicilio = ? WHERE rut = ?";
+    public boolean modificar(Cliente cliente) {
 
         String sqlCliente = "UPDATE cliente SET telefono = ?, correo = ? WHERE rut = ?";
 
@@ -145,19 +145,10 @@ public class ClienteDAO {
             conexion.setAutoCommit(false);
 
             try {
-                int personaActualizada;
+                // Modificar los datos comunes de persona
+                boolean personaActualizada = personaDAO.modificar(conexion, cliente);
 
-                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
-
-                    psPersona.setString(1, cliente.getNombre());
-                    psPersona.setString(2, cliente.getApellido());
-                    psPersona.setInt(3, cliente.getEdad());
-                    psPersona.setString(4, cliente.getDomicilio());
-                    psPersona.setString(5, cliente.getRut());
-
-                    personaActualizada = psPersona.executeUpdate();
-                }
-
+                // Modificar los datos específicos del cliente
                 int clienteActualizado;
 
                 try (PreparedStatement psCliente = conexion.prepareStatement(sqlCliente)) {
@@ -169,7 +160,7 @@ public class ClienteDAO {
                     clienteActualizado = psCliente.executeUpdate();
                 }
 
-                if (personaActualizada > 0 && clienteActualizado > 0) {
+                if (personaActualizada && clienteActualizado > 0) {
                     conexion.commit();
                     return true;
                 } else {
@@ -189,30 +180,29 @@ public class ClienteDAO {
         }
     }
 
+
     // Eliminar cliente
+
     public boolean eliminar(String rut) {
 
         String sqlCliente = "DELETE FROM cliente WHERE rut = ?";
-        String sqlPersona = "DELETE FROM persona WHERE rut = ?";
 
         try (Connection conexion = ConexionBD.getConnection()) {
 
             conexion.setAutoCommit(false);
 
             try {
+                // Eliminar los datos específicos del cliente
                 try (PreparedStatement psCliente = conexion.prepareStatement(sqlCliente)) {
                     psCliente.setString(1, rut);
+
                     psCliente.executeUpdate();
                 }
 
-                int resultado;
+                // Eliminar los datos comunes de persona
+                boolean personaEliminada = personaDAO.eliminar(conexion, rut);
 
-                try (PreparedStatement psPersona = conexion.prepareStatement(sqlPersona)) {
-                    psPersona.setString(1, rut);
-                    resultado = psPersona.executeUpdate();
-                }
-
-                if (resultado > 0) {
+                if (personaEliminada) {
                     conexion.commit();
                     return true;
                 } else {

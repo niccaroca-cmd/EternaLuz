@@ -3,8 +3,7 @@ package cl.eternaluz.controller;
 import cl.eternaluz.model.Persona;
 import cl.eternaluz.model.Cliente;
 import cl.eternaluz.model.Fallecido;
-import cl.eternaluz.dao.ClienteDAO;
-import cl.eternaluz.dao.FallecidoDAO;
+import cl.eternaluz.repository.PersonaRepository;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -23,8 +22,7 @@ import javafx.scene.control.ButtonType;
 
 public class PersonaController {
 
-    private ClienteDAO clienteDAO = new ClienteDAO();
-    private FallecidoDAO fallecidoDAO = new FallecidoDAO();
+    private PersonaRepository personaRepository = new PersonaRepository();
 
     @FXML
     private ComboBox<String> cbTipoPersona;
@@ -119,6 +117,7 @@ public class PersonaController {
 
         FilteredList<Persona>personasFiltradas = new FilteredList<>(listaPersonas, p -> true);
         tablaPersonas.setItems(personasFiltradas);
+        listaPersonas.setAll(personaRepository.listar());
         tablaPersonas.getSelectionModel().selectedItemProperty().addListener((observable, personaAnterior, personaSeleccionada) -> {
             if (personaSeleccionada != null){
 
@@ -196,7 +195,7 @@ public class PersonaController {
                         txtCorreo.getText()
                 );
 
-                resultado = clienteDAO.registrar(cliente);
+                resultado = personaRepository.registrar(cliente);
 
             } else {
 
@@ -210,12 +209,13 @@ public class PersonaController {
                         txtLugarFallecimiento.getText()
                 );
 
-                resultado = fallecidoDAO.registrar(fallecido);
+                resultado = personaRepository.registrar(fallecido);
             }
 
             if (resultado) {
-                lblMensaje.setText("Persona registrada correctamente");
+                listaPersonas.setAll(personaRepository.listar());
                 limpiarFormulario();
+                lblMensaje.setText("Persona registrada correctamente");
             } else {
                 lblMensaje.setText("No se pudo registrar la persona");
             }
@@ -282,8 +282,67 @@ public class PersonaController {
         }
     }
 
+
     @FXML
     public void modificarPersona() {
+
+        String rut = txtRut.getText();
+
+        if (rut.isEmpty()) {
+            lblMensaje.setText("Ingrese el RUT de la persona");
+            return;
+        }
+
+        try {
+            for (Persona persona : listaPersonas) {
+
+                if (persona.getRut().equalsIgnoreCase(rut)) {
+
+                    persona.setNombre(txtNombre.getText());
+                    persona.setApellido(txtApellido.getText());
+                    persona.setEdad(Integer.parseInt(txtEdad.getText()));
+                    persona.setDomicilio(txtDomicilio.getText());
+
+                    boolean resultado;
+
+                    if (persona instanceof Cliente) {
+
+                        Cliente cliente = (Cliente) persona;
+                        cliente.setTelefono(txtTelefono.getText());
+                        cliente.setCorreo(txtCorreo.getText());
+
+                        resultado = personaRepository.modificar(cliente);
+
+                    } else {
+
+                        Fallecido fallecido = (Fallecido) persona;
+                        fallecido.setFechaFallecimiento(txtFechaFallecimiento.getText());
+                        fallecido.setLugarFallecimiento(txtLugarFallecimiento.getText());
+
+                        resultado = personaRepository.modificar(fallecido);
+                    }
+
+                    if (resultado) {
+                        listaPersonas.setAll(personaRepository.listar());
+                        lblMensaje.setText("Persona modificada correctamente");
+                    } else {
+                        lblMensaje.setText("No se pudo modificar la persona");
+                    }
+
+                    return;
+                }
+            }
+
+            lblMensaje.setText("No se encontró la persona");
+
+        } catch (NumberFormatException e) {
+            lblMensaje.setText("La edad debe ser un número");
+        }
+    }
+
+
+    @FXML
+    public void eliminarPersona() {
 
         String rut = txtRut.getText();
 
@@ -296,32 +355,35 @@ public class PersonaController {
 
             if (persona.getRut().equalsIgnoreCase(rut)) {
 
-                persona.setNombre(txtNombre.getText());
-                persona.setApellido(txtApellido.getText());
-                persona.setEdad(Integer.parseInt(txtEdad.getText()));
-                persona.setDomicilio(txtDomicilio.getText());
+                Alert alerta = new Alert(Alert.AlertType.CONFIRMATION);
+                alerta.setTitle("Confirmar eliminación");
+                alerta.setHeaderText("¿Está seguro de eliminar esta persona?");
+                alerta.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
 
-                if (persona instanceof Cliente) {
+                Optional<ButtonType> resultado = alerta.showAndWait();
 
-                    Cliente cliente = (Cliente) persona;
+                if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
 
-                    cliente.setTelefono(txtTelefono.getText());
-                    cliente.setCorreo(txtCorreo.getText());
+                    boolean eliminada;
+
+                    if (persona instanceof Cliente) {
+                        eliminada = personaRepository.eliminarCliente(rut);
+                    } else {
+                        eliminada = personaRepository.eliminarFallecido(rut);
+                    }
+
+                    if (eliminada) {
+                        listaPersonas.setAll(personaRepository.listar());
+                        limpiarFormulario();
+                        lblMensaje.setText("Persona eliminada correctamente");
+                    } else {
+                        lblMensaje.setText("No se pudo eliminar la persona");
+                    }
 
                 } else {
-
-                    Fallecido fallecido = (Fallecido) persona;
-
-                    fallecido.setFechaFallecimiento(
-                            txtFechaFallecimiento.getText());
-
-                    fallecido.setLugarFallecimiento(
-                            txtLugarFallecimiento.getText());
+                    lblMensaje.setText("Eliminación cancelada");
                 }
 
-                tablaPersonas.refresh();
-
-                lblMensaje.setText("Persona modificada correctamente");
                 return;
             }
         }
@@ -329,43 +391,6 @@ public class PersonaController {
         lblMensaje.setText("No se encontró la persona");
     }
 
-    @FXML
-    public void eliminarPersona() {
-
-        String rut = txtRut.getText();
-
-        if (rut.isEmpty()) {
-            lblMensaje.setText("Ingrese el RUT de la persona");
-            return;
-        }
-
-        for (int i = 0; i < listaPersonas.size(); i++) {
-
-            Persona persona = listaPersonas.get(i);
-
-            if (persona.getRut().equalsIgnoreCase(rut)) {
-                Alert alerta = new Alert(Alert.AlertType.CONFIRMATION);
-                alerta.setTitle("Confirmar eliminacion");
-                alerta.setHeaderText("¿esta seguro de eliminar esta persona?");
-                alerta.getButtonTypes().setAll(ButtonType.OK,ButtonType.CANCEL);
-                Optional<ButtonType>resultado=alerta.showAndWait();
-                if (resultado.isPresent() && resultado.get()== ButtonType.OK ) {
-
-                    listaPersonas.remove(i);
-
-                    limpiarFormulario();
-
-                    lblMensaje.setText("Persona eliminada correctamente");
-                    return;
-                } else{
-                    lblMensaje.setText("Eliminacion cancelado");
-                    return;
-                }
-            }
-        }
-
-        lblMensaje.setText("No se encontró la persona");
-    }
 
     @FXML
     public void limpiarFormulario() {
