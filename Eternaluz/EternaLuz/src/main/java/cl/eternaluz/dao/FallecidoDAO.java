@@ -9,9 +9,29 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 public class FallecidoDAO {
     private PersonaDAO personaDAO = new PersonaDAO();
+    private Date convertirFecha(String fecha) {
+        fecha = fecha.trim();
+
+        try {
+            LocalDate fechaConvertida = LocalDate.parse(
+                    fecha,
+                    DateTimeFormatter.ofPattern("d/M/uuuu")
+            );
+
+            return Date.valueOf(fechaConvertida);
+
+        } catch (DateTimeParseException e) {
+            LocalDate fechaISO = LocalDate.parse(fecha);
+            return Date.valueOf(fechaISO);
+        }
+    }
 
     // Registrar fallecido
 
@@ -32,7 +52,7 @@ public class FallecidoDAO {
                 try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
 
                     psFallecido.setString(1, fallecido.getRut());
-                    psFallecido.setString(2, fallecido.getFechaFallecimiento());
+                    psFallecido.setDate(2, convertirFecha(fallecido.getFechaFallecimiento()));
                     psFallecido.setString(3, fallecido.getLugarFallecimiento());
 
                     psFallecido.executeUpdate();
@@ -144,7 +164,7 @@ public class FallecidoDAO {
 
                 try (PreparedStatement psFallecido = conexion.prepareStatement(sqlFallecido)) {
 
-                    psFallecido.setString(1, fallecido.getFechaFallecimiento());
+                    psFallecido.setDate(1, convertirFecha(fallecido.getFechaFallecimiento()));
                     psFallecido.setString(2, fallecido.getLugarFallecimiento());
                     psFallecido.setString(3, fallecido.getRut());
 

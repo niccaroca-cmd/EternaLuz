@@ -1,3 +1,4 @@
+
 package cl.eternaluz.controller;
 
 import cl.eternaluz.model.Persona;
@@ -16,13 +17,14 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+
 import java.io.IOException;
 import java.util.Optional;
-import javafx.scene.control.ButtonType;
 
 public class PersonaController {
 
-    private final PersonaRepository personaRepository = new PersonaRepository();
+    private final PersonaRepository personaRepository =
+            new PersonaRepository();
 
     @FXML
     private ComboBox<String> cbTipoPersona;
@@ -115,54 +117,81 @@ public class PersonaController {
             return new SimpleStringProperty(tipo);
         });
 
-        FilteredList<Persona>personasFiltradas = new FilteredList<>(listaPersonas, p -> true);
+        FilteredList<Persona> personasFiltradas =
+                new FilteredList<>(listaPersonas, p -> true);
+
         tablaPersonas.setItems(personasFiltradas);
+
         listaPersonas.setAll(personaRepository.listar());
-        tablaPersonas.getSelectionModel().selectedItemProperty().addListener((observable, personaAnterior, personaSeleccionada) -> {
-            if (personaSeleccionada != null){
 
-                txtRut.setText(personaSeleccionada.getRut());
-                txtNombre.setText(personaSeleccionada.getNombre());
-                txtApellido.setText(personaSeleccionada.getApellido());
-                txtEdad.setText(String.valueOf(personaSeleccionada.getEdad()));
-                txtDomicilio.setText(personaSeleccionada.getDomicilio());
+        tablaPersonas.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, personaAnterior,
+                              personaSeleccionada) -> {
 
-                if (personaSeleccionada instanceof Cliente){
-                    Cliente cliente =(Cliente) personaSeleccionada;
-                    cbTipoPersona.setValue("Cliente");
-                    txtTelefono.setText(cliente.getTelefono());
-                    txtCorreo.setText(cliente.getCorreo());
+                    if (personaSeleccionada != null) {
 
-                    txtFechaFallecimiento.clear();
-                    txtLugarFallecimiento.clear();
-                }else {
-                    Fallecido fallecido =(Fallecido) personaSeleccionada;
-                    cbTipoPersona.setValue("Fallecido");
-                    txtFechaFallecimiento.setText(fallecido.getFechaFallecimiento());
-                    txtLugarFallecimiento.setText(fallecido.getLugarFallecimiento());
+                        txtRut.setText(personaSeleccionada.getRut());
+                        txtNombre.setText(personaSeleccionada.getNombre());
+                        txtApellido.setText(personaSeleccionada.getApellido());
+                        txtEdad.setText(
+                                String.valueOf(personaSeleccionada.getEdad()));
 
-                    txtTelefono.clear();
-                    txtCorreo.clear();
+                        txtDomicilio.setText(
+                                personaSeleccionada.getDomicilio());
 
-                }
-                lblMensaje.setText("persona Seleccionada");
-            }
-        });
+                        if (personaSeleccionada instanceof Cliente) {
 
+                            Cliente cliente =
+                                    (Cliente) personaSeleccionada;
 
-        txtFiltroPersona.textProperty().addListener((observable, valorAnterior, nuevoValor) -> {
+                            cbTipoPersona.setValue("Cliente");
 
-            String filtro = nuevoValor.toLowerCase().trim();
+                            txtTelefono.setText(cliente.getTelefono());
+                            txtCorreo.setText(cliente.getCorreo());
 
-            personasFiltradas.setPredicate(persona ->
-                    filtro.isEmpty()
-                            || persona.getRut().toLowerCase().contains(filtro)
-                            || persona.getNombre().toLowerCase().contains(filtro)
-                            || persona.getApellido().toLowerCase().contains(filtro)
-            );
-        });
+                            txtFechaFallecimiento.clear();
+                            txtLugarFallecimiento.clear();
+
+                        } else {
+
+                            Fallecido fallecido =
+                                    (Fallecido) personaSeleccionada;
+
+                            cbTipoPersona.setValue("Fallecido");
+
+                            txtFechaFallecimiento.setText(
+                                    fallecido.getFechaFallecimiento());
+
+                            txtLugarFallecimiento.setText(
+                                    fallecido.getLugarFallecimiento());
+
+                            txtTelefono.clear();
+                            txtCorreo.clear();
+                        }
+
+                        lblMensaje.setText("Persona seleccionada");
+                    }
+                });
+
+        txtFiltroPersona.textProperty().addListener(
+                (observable, valorAnterior, nuevoValor) -> {
+
+                    String filtro = nuevoValor.toLowerCase().trim();
+
+                    personasFiltradas.setPredicate(persona ->
+                            filtro.isEmpty()
+                                    || persona.getRut().toLowerCase()
+                                    .contains(filtro)
+                                    || persona.getNombre().toLowerCase()
+                                    .contains(filtro)
+                                    || persona.getApellido().toLowerCase()
+                                    .contains(filtro)
+                    );
+                });
     }
 
+    // REGISTRAR PERSONA
     @FXML
     public void registrarPersona() {
 
@@ -170,82 +199,110 @@ public class PersonaController {
 
         try {
 
-            if (tipo == null || txtRut.getText().trim().isEmpty()
+            // Validaciones generales
+            if (tipo == null
+                    || txtRut.getText().trim().isEmpty()
                     || txtNombre.getText().trim().isEmpty()
                     || txtApellido.getText().trim().isEmpty()
-                    || txtEdad.getText().trim().isEmpty()
-                    || txtDomicilio.getText().trim().isEmpty()) {
+                    || txtEdad.getText().trim().isEmpty()) {
 
-                lblMensaje.setText("Complete los datos obligatorios");
+                lblMensaje.setText(
+                        "Complete los datos obligatorios");
+
                 return;
             }
+
             int edad = Integer.parseInt(txtEdad.getText().trim());
+
             if (edad <= 0) {
-                lblMensaje.setText("La edad debe ser mayor que cero");
+                lblMensaje.setText(
+                        "La edad debe ser mayor que cero");
                 return;
             }
+
             boolean resultado;
 
+            // REGISTRO DE CLIENTE
             if (tipo.equals("Cliente")) {
-                if (txtTelefono.getText().trim().isEmpty()
+
+                if (txtDomicilio.getText().trim().isEmpty()
+                        || txtTelefono.getText().trim().isEmpty()
                         || txtCorreo.getText().trim().isEmpty()) {
 
-                    lblMensaje.setText("Complete el teléfono y correo del cliente");
+                    lblMensaje.setText(
+                            "Complete domicilio, teléfono y correo del cliente");
+
                     return;
                 }
+
                 Cliente cliente = new Cliente(
-                        txtRut.getText(),
-                        txtNombre.getText(),
-                        txtApellido.getText(),
+                        txtRut.getText().trim(),
+                        txtNombre.getText().trim(),
+                        txtApellido.getText().trim(),
                         edad,
-                        txtDomicilio.getText(),
-                        txtTelefono.getText(),
-                        txtCorreo.getText()
+                        txtDomicilio.getText().trim(),
+                        txtTelefono.getText().trim(),
+                        txtCorreo.getText().trim()
                 );
 
                 resultado = personaRepository.registrar(cliente);
 
             } else {
 
+                // REGISTRO DE FALLECIDO
                 if (txtFechaFallecimiento.getText().trim().isEmpty()
                         || txtLugarFallecimiento.getText().trim().isEmpty()) {
 
-                    lblMensaje.setText("Complete la fecha y lugar de fallecimiento");
+                    lblMensaje.setText(
+                            "Complete la fecha y lugar de fallecimiento");
+
                     return;
                 }
 
                 Fallecido fallecido = new Fallecido(
-                        txtRut.getText(),
-                        txtNombre.getText(),
-                        txtApellido.getText(),
+                        txtRut.getText().trim(),
+                        txtNombre.getText().trim(),
+                        txtApellido.getText().trim(),
                         edad,
-                        txtDomicilio.getText(),
-                        txtFechaFallecimiento.getText(),
-                        txtLugarFallecimiento.getText()
+                        "",
+                        txtFechaFallecimiento.getText().trim(),
+                        txtLugarFallecimiento.getText().trim()
                 );
 
                 resultado = personaRepository.registrar(fallecido);
             }
 
             if (resultado) {
+
                 listaPersonas.setAll(personaRepository.listar());
+
                 limpiarFormulario();
-                lblMensaje.setText("Persona registrada correctamente");
+
+                lblMensaje.setText(
+                        "Persona registrada correctamente");
+
             } else {
-                lblMensaje.setText("No se pudo registrar la persona");
+
+                lblMensaje.setText(
+                        "No se pudo registrar la persona");
             }
 
         } catch (NumberFormatException e) {
-            lblMensaje.setText("La edad debe ser un número");
+
+            lblMensaje.setText(
+                    "La edad debe ser un número");
         }
     }
+
+    // BUSCAR PERSONA
     @FXML
     public void buscarPersona() {
 
-        String rutBuscar = txtRut.getText();
+        String rutBuscar = txtRut.getText().trim();
 
         if (rutBuscar.isEmpty()) {
-            lblMensaje.setText("Ingrese el RUT que desea buscar");
+            lblMensaje.setText(
+                    "Ingrese el RUT que desea buscar");
             return;
         }
 
@@ -258,14 +315,19 @@ public class PersonaController {
                 txtRut.setText(persona.getRut());
                 txtNombre.setText(persona.getNombre());
                 txtApellido.setText(persona.getApellido());
-                txtEdad.setText(String.valueOf(persona.getEdad()));
-                txtDomicilio.setText(persona.getDomicilio());
+
+                txtEdad.setText(
+                        String.valueOf(persona.getEdad()));
+
+                txtDomicilio.setText(
+                        persona.getDomicilio());
 
                 if (persona instanceof Cliente) {
 
                     Cliente cliente = (Cliente) persona;
 
                     cbTipoPersona.setValue("Cliente");
+
                     txtTelefono.setText(cliente.getTelefono());
                     txtCorreo.setText(cliente.getCorreo());
 
@@ -277,8 +339,10 @@ public class PersonaController {
                     Fallecido fallecido = (Fallecido) persona;
 
                     cbTipoPersona.setValue("Fallecido");
+
                     txtFechaFallecimiento.setText(
                             fallecido.getFechaFallecimiento());
+
                     txtLugarFallecimiento.setText(
                             fallecido.getLugarFallecimiento());
 
@@ -287,96 +351,134 @@ public class PersonaController {
                 }
 
                 lblMensaje.setText("Persona encontrada");
+
                 encontrada = true;
+
                 break;
             }
         }
 
         if (!encontrada) {
-            lblMensaje.setText("No se encontró una persona con ese RUT");
+            lblMensaje.setText(
+                    "No se encontró una persona con ese RUT");
         }
     }
 
-
-
+    // MODIFICAR PERSONA
     @FXML
     public void modificarPersona() {
 
         String rut = txtRut.getText().trim();
 
-        // Validar datos generales
         if (rut.isEmpty()
                 || txtNombre.getText().trim().isEmpty()
                 || txtApellido.getText().trim().isEmpty()
-                || txtEdad.getText().trim().isEmpty()
-                || txtDomicilio.getText().trim().isEmpty()) {
+                || txtEdad.getText().trim().isEmpty()) {
 
-            lblMensaje.setText("Complete todos los datos obligatorios");
+            lblMensaje.setText(
+                    "Complete los datos obligatorios");
+
             return;
         }
 
         try {
 
-            // Buscar persona en la lista
             for (Persona persona : listaPersonas) {
 
                 if (persona.getRut().equalsIgnoreCase(rut)) {
 
-                    // Validar edad
-                    int edad = Integer.parseInt(txtEdad.getText().trim());
+                    int edad = Integer.parseInt(
+                            txtEdad.getText().trim());
 
                     if (edad <= 0) {
-                        lblMensaje.setText("La edad debe ser mayor que cero");
+                        lblMensaje.setText(
+                                "La edad debe ser mayor que cero");
                         return;
                     }
 
-                    // Actualizar datos generales
-                    persona.setNombre(txtNombre.getText().trim());
-                    persona.setApellido(txtApellido.getText().trim());
-                    persona.setEdad(edad);
-                    persona.setDomicilio(txtDomicilio.getText().trim());
-
                     boolean resultado;
 
-                    // Modificar cliente
+                    // MODIFICAR CLIENTE
                     if (persona instanceof Cliente) {
 
-                        if (txtTelefono.getText().trim().isEmpty()
+                        if (txtDomicilio.getText().trim().isEmpty()
+                                || txtTelefono.getText().trim().isEmpty()
                                 || txtCorreo.getText().trim().isEmpty()) {
 
-                            lblMensaje.setText("Complete el teléfono y correo del cliente");
+                            lblMensaje.setText(
+                                    "Complete domicilio, teléfono y correo del cliente");
+
                             return;
                         }
 
                         Cliente cliente = (Cliente) persona;
-                        cliente.setTelefono(txtTelefono.getText().trim());
-                        cliente.setCorreo(txtCorreo.getText().trim());
 
-                        resultado = personaRepository.modificar(cliente);
+                        cliente.setNombre(
+                                txtNombre.getText().trim());
+
+                        cliente.setApellido(
+                                txtApellido.getText().trim());
+
+                        cliente.setEdad(edad);
+
+                        cliente.setDomicilio(
+                                txtDomicilio.getText().trim());
+
+                        cliente.setTelefono(
+                                txtTelefono.getText().trim());
+
+                        cliente.setCorreo(
+                                txtCorreo.getText().trim());
+
+                        resultado =
+                                personaRepository.modificar(cliente);
 
                     } else {
 
-                        // Validar datos del fallecido
+                        // MODIFICAR FALLECIDO
                         if (txtFechaFallecimiento.getText().trim().isEmpty()
                                 || txtLugarFallecimiento.getText().trim().isEmpty()) {
 
-                            lblMensaje.setText("Complete la fecha y lugar de fallecimiento");
+                            lblMensaje.setText(
+                                    "Complete la fecha y lugar de fallecimiento");
+
                             return;
                         }
 
                         Fallecido fallecido = (Fallecido) persona;
-                        fallecido.setFechaFallecimiento(txtFechaFallecimiento.getText().trim());
-                        fallecido.setLugarFallecimiento(txtLugarFallecimiento.getText().trim());
 
-                        resultado = personaRepository.modificar(fallecido);
+                        fallecido.setNombre(
+                                txtNombre.getText().trim());
+
+                        fallecido.setApellido(
+                                txtApellido.getText().trim());
+
+                        fallecido.setEdad(edad);
+
+                        fallecido.setDomicilio("");
+
+                        fallecido.setFechaFallecimiento(
+                                txtFechaFallecimiento.getText().trim());
+
+                        fallecido.setLugarFallecimiento(
+                                txtLugarFallecimiento.getText().trim());
+
+                        resultado =
+                                personaRepository.modificar(fallecido);
                     }
 
-                    // Comprobar resultado
                     if (resultado) {
-                        listaPersonas.setAll(personaRepository.listar());
-                        lblMensaje.setText("Persona modificada correctamente");
+
+                        listaPersonas.setAll(
+                                personaRepository.listar());
+
+                        lblMensaje.setText(
+                                "Persona modificada correctamente");
+
                     } else {
-                        lblMensaje.setText("No se pudo modificar la persona");
+
+                        lblMensaje.setText(
+                                "No se pudo modificar la persona");
                     }
 
                     return;
@@ -386,17 +488,21 @@ public class PersonaController {
             lblMensaje.setText("No se encontró la persona");
 
         } catch (NumberFormatException e) {
-            lblMensaje.setText("La edad debe ser un número");
+
+            lblMensaje.setText(
+                    "La edad debe ser un número");
         }
     }
 
+    // ELIMINAR PERSONA
     @FXML
     public void eliminarPersona() {
 
-        String rut = txtRut.getText();
+        String rut = txtRut.getText().trim();
 
         if (rut.isEmpty()) {
-            lblMensaje.setText("Ingrese el RUT de la persona");
+            lblMensaje.setText(
+                    "Ingrese el RUT de la persona");
             return;
         }
 
@@ -404,33 +510,57 @@ public class PersonaController {
 
             if (persona.getRut().equalsIgnoreCase(rut)) {
 
-                Alert alerta = new Alert(Alert.AlertType.CONFIRMATION);
+                Alert alerta = new Alert(
+                        Alert.AlertType.CONFIRMATION);
+
                 alerta.setTitle("Confirmar eliminación");
-                alerta.setHeaderText("¿Está seguro de eliminar esta persona?");
-                alerta.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
 
-                Optional<ButtonType> resultado = alerta.showAndWait();
+                alerta.setHeaderText(
+                        "¿Está seguro de eliminar esta persona?");
 
-                if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
+                alerta.getButtonTypes().setAll(
+                        ButtonType.OK,
+                        ButtonType.CANCEL);
+
+                Optional<ButtonType> resultado =
+                        alerta.showAndWait();
+
+                if (resultado.isPresent()
+                        && resultado.get() == ButtonType.OK) {
 
                     boolean eliminada;
 
                     if (persona instanceof Cliente) {
-                        eliminada = personaRepository.eliminarCliente(rut);
+
+                        eliminada =
+                                personaRepository.eliminarCliente(rut);
+
                     } else {
-                        eliminada = personaRepository.eliminarFallecido(rut);
+
+                        eliminada =
+                                personaRepository.eliminarFallecido(rut);
                     }
 
                     if (eliminada) {
-                        listaPersonas.setAll(personaRepository.listar());
+
+                        listaPersonas.setAll(
+                                personaRepository.listar());
+
                         limpiarFormulario();
-                        lblMensaje.setText("Persona eliminada correctamente");
+
+                        lblMensaje.setText(
+                                "Persona eliminada correctamente");
+
                     } else {
-                        lblMensaje.setText("No se pudo eliminar la persona");
+
+                        lblMensaje.setText(
+                                "No se pudo eliminar la persona");
                     }
 
                 } else {
-                    lblMensaje.setText("Eliminación cancelada");
+
+                    lblMensaje.setText(
+                            "Eliminación cancelada");
                 }
 
                 return;
@@ -440,7 +570,7 @@ public class PersonaController {
         lblMensaje.setText("No se encontró la persona");
     }
 
-
+    // LIMPIAR FORMULARIO
     @FXML
     public void limpiarFormulario() {
 
@@ -456,12 +586,17 @@ public class PersonaController {
 
         cbTipoPersona.getSelectionModel().clearSelection();
 
+        tablaPersonas.getSelectionModel().clearSelection();
+
         lblMensaje.setText("Formulario limpio");
     }
 
+    // VOLVER AL MENU
     @FXML
     public void volverMenu(ActionEvent event) {
+
         try {
+
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/view/menu-view.fxml")
             );
@@ -475,6 +610,7 @@ public class PersonaController {
             stage.show();
 
         } catch (IOException e) {
+
             e.printStackTrace();
         }
     }

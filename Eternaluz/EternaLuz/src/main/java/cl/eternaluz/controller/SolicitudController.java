@@ -1,4 +1,3 @@
-
 package cl.eternaluz.controller;
 
 import cl.eternaluz.conexion.ConexionBD;
@@ -31,9 +30,17 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Date;
-import java.sql.Types;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 public class SolicitudController {
+
+    private static final DateTimeFormatter FORMATO_FECHA =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(ResolverStyle.STRICT);
 
     @FXML
     private TextField txtCodigo;
@@ -89,6 +96,16 @@ public class SolicitudController {
     private final PersonaRepository personaRepository =
             new PersonaRepository();
 
+    // CONVERTIR FECHA DE DD/MM/AAAA A AAAA-MM-DD
+    private String convertirFechaAISO(String fecha) {
+        return LocalDate.parse(fecha.trim(), FORMATO_FECHA).toString();
+    }
+
+    // CONVERTIR FECHA DE AAAA-MM-DD A DD/MM/AAAA
+    private String convertirFechaAFormulario(String fechaISO) {
+        return LocalDate.parse(fechaISO).format(FORMATO_FECHA);
+    }
+
     // BUSCAR SERVICIO EN MYSQL
     private ServicioFunerario buscarServicioBD(int codigo) {
 
@@ -107,7 +124,7 @@ public class SolicitudController {
 
                     ServicioFunerario servicio;
 
-                    if (tipo.equals("Sepultura")) {
+                    if ("Sepultura".equals(tipo)) {
 
                         servicio = new ServicioSepultura(
                                 rs.getInt("codigo"),
@@ -262,6 +279,7 @@ public class SolicitudController {
         }
     }
 
+    // INICIALIZAR PANTALLA
     @FXML
     public void initialize() {
 
@@ -301,7 +319,8 @@ public class SolicitudController {
 
         colFecha.setCellValueFactory(datos ->
                 new SimpleStringProperty(
-                        datos.getValue().getFechaSolicitud()));
+                        convertirFechaAFormulario(
+                                datos.getValue().getFechaSolicitud())));
 
         colEstado.setCellValueFactory(datos ->
                 new SimpleStringProperty(
@@ -331,6 +350,7 @@ public class SolicitudController {
         try {
 
             int codigo = Integer.parseInt(txtCodigo.getText().trim());
+
             int codigoServicio = Integer.parseInt(
                     txtCodigoServicio.getText().trim());
 
@@ -346,8 +366,8 @@ public class SolicitudController {
                 }
             }
 
-            // Validar formato de fecha
-            Date.valueOf(txtFechaSolicitud.getText().trim());
+            String fechaISO = convertirFechaAISO(
+                    txtFechaSolicitud.getText());
 
             Persona personaCliente = personaRepository.buscarPorRut(
                     txtRutCliente.getText().trim());
@@ -356,12 +376,14 @@ public class SolicitudController {
                     txtRutFallecido.getText().trim());
 
             if (!(personaCliente instanceof Cliente)) {
-                lblMensaje.setText("El RUT no corresponde a un cliente registrado");
+                lblMensaje.setText(
+                        "El RUT no corresponde a un cliente registrado");
                 return;
             }
 
             if (!(personaFallecido instanceof Fallecido)) {
-                lblMensaje.setText("El RUT no corresponde a un fallecido registrado");
+                lblMensaje.setText(
+                        "El RUT no corresponde a un fallecido registrado");
                 return;
             }
 
@@ -381,7 +403,7 @@ public class SolicitudController {
                     fallecido,
                     servicio,
                     cbPaquete.getValue(),
-                    txtFechaSolicitud.getText().trim(),
+                    fechaISO,
                     cbEstado.getValue()
             );
 
@@ -399,9 +421,9 @@ public class SolicitudController {
 
             lblMensaje.setText("Código y servicio deben ser números");
 
-        } catch (IllegalArgumentException e) {
+        } catch (DateTimeParseException e) {
 
-            lblMensaje.setText("La fecha debe tener formato AAAA-MM-DD");
+            lblMensaje.setText("La fecha debe tener formato DD/MM/AAAA");
         }
     }
 
@@ -436,7 +458,8 @@ public class SolicitudController {
                     cbPaquete.setValue(solicitud.getPaquete());
 
                     txtFechaSolicitud.setText(
-                            solicitud.getFechaSolicitud());
+                            convertirFechaAFormulario(
+                                    solicitud.getFechaSolicitud()));
 
                     cbEstado.setValue(solicitud.getEstado());
 
@@ -484,7 +507,8 @@ public class SolicitudController {
                 return;
             }
 
-            Date.valueOf(txtFechaSolicitud.getText().trim());
+            String fechaISO = convertirFechaAISO(
+                    txtFechaSolicitud.getText());
 
             Persona personaCliente = personaRepository.buscarPorRut(
                     txtRutCliente.getText().trim());
@@ -522,7 +546,7 @@ public class SolicitudController {
                             fallecido,
                             servicio,
                             cbPaquete.getValue(),
-                            txtFechaSolicitud.getText().trim(),
+                            fechaISO,
                             cbEstado.getValue()
                     );
 
@@ -534,8 +558,7 @@ public class SolicitudController {
                     solicitud.setFallecido(fallecido);
                     solicitud.setServicio(servicio);
                     solicitud.setPaquete(cbPaquete.getValue());
-                    solicitud.setFechaSolicitud(
-                            txtFechaSolicitud.getText().trim());
+                    solicitud.setFechaSolicitud(fechaISO);
                     solicitud.setEstado(cbEstado.getValue());
 
                     tablaSolicitudes.refresh();
@@ -551,9 +574,9 @@ public class SolicitudController {
 
             lblMensaje.setText("Ingrese códigos numéricos válidos");
 
-        } catch (IllegalArgumentException e) {
+        } catch (DateTimeParseException e) {
 
-            lblMensaje.setText("La fecha debe tener formato AAAA-MM-DD");
+            lblMensaje.setText("La fecha debe tener formato DD/MM/AAAA");
         }
     }
 

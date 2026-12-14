@@ -26,8 +26,12 @@ public class MenuController {
         cambiarPantalla("/view/solicitudes-view.fxml", event);
     }
 
-    private void cambiarPantalla(String archivoFXML, ActionEvent event) {
+    @FXML
+    public void abrirResumen(ActionEvent event) {
+        cambiarPantalla("/view/resumen-view.fxml", event);
+    }
 
+    private void cambiarPantalla(String archivoFXML, ActionEvent event) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(archivoFXML));
             Scene scene = new Scene(loader.load());
