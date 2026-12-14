@@ -1,10 +1,15 @@
+
 package cl.eternaluz.controller;
 
+import cl.eternaluz.conexion.ConexionBD;
+import cl.eternaluz.model.Persona;
 import cl.eternaluz.model.Cliente;
 import cl.eternaluz.model.Fallecido;
 import cl.eternaluz.model.ServicioFunerario;
 import cl.eternaluz.model.ServicioSepultura;
+import cl.eternaluz.model.ServicioCremacion;
 import cl.eternaluz.model.Solicitud;
+import cl.eternaluz.repository.PersonaRepository;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -15,12 +20,18 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-
 import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Date;
+import java.sql.Types;
 
 public class SolicitudController {
 
@@ -75,10 +86,190 @@ public class SolicitudController {
     private ObservableList<Solicitud> listaSolicitudes =
             FXCollections.observableArrayList();
 
+    private final PersonaRepository personaRepository =
+            new PersonaRepository();
+
+    // BUSCAR SERVICIO EN MYSQL
+    private ServicioFunerario buscarServicioBD(int codigo) {
+
+        String sql = "SELECT * FROM servicio WHERE codigo = ?";
+
+        try (Connection conexion = ConexionBD.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(sql)) {
+
+            ps.setInt(1, codigo);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    String tipo = rs.getString("tipoServicio");
+
+                    ServicioFunerario servicio;
+
+                    if (tipo.equals("Sepultura")) {
+
+                        servicio = new ServicioSepultura(
+                                rs.getInt("codigo"),
+                                rs.getString("nombre"),
+                                rs.getString("descripcion"),
+                                rs.getDouble("precio"),
+                                rs.getString("tipoSepultura")
+                        );
+
+                    } else {
+
+                        servicio = new ServicioCremacion(
+                                rs.getInt("codigo"),
+                                rs.getString("nombre"),
+                                rs.getString("descripcion"),
+                                rs.getDouble("precio"),
+                                rs.getString("tipoCremacion")
+                        );
+                    }
+
+                    return servicio;
+                }
+            }
+
+        } catch (SQLException e) {
+            lblMensaje.setText("Error al buscar servicio: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    // CARGAR SOLICITUDES DESDE MYSQL
+    private void cargarSolicitudes() {
+
+        listaSolicitudes.clear();
+
+        String sql = "SELECT * FROM solicitud";
+
+        try (Connection conexion = ConexionBD.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                int codigo = rs.getInt("codigo");
+
+                String rutCliente = rs.getString("rutCliente");
+                String rutFallecido = rs.getString("rutFallecido");
+
+                int codigoServicio = rs.getInt("codigoServicio");
+
+                Persona personaCliente =
+                        personaRepository.buscarPorRut(rutCliente);
+
+                Persona personaFallecido =
+                        personaRepository.buscarPorRut(rutFallecido);
+
+                ServicioFunerario servicio =
+                        buscarServicioBD(codigoServicio);
+
+                if (personaCliente instanceof Cliente
+                        && personaFallecido instanceof Fallecido
+                        && servicio != null) {
+
+                    Solicitud solicitud = new Solicitud(
+                            codigo,
+                            (Cliente) personaCliente,
+                            (Fallecido) personaFallecido,
+                            servicio,
+                            rs.getString("paquete"),
+                            rs.getDate("fechaSolicitud").toString(),
+                            rs.getString("estado")
+                    );
+
+                    listaSolicitudes.add(solicitud);
+                }
+            }
+
+        } catch (SQLException e) {
+            lblMensaje.setText("Error al cargar solicitudes: " + e.getMessage());
+        }
+    }
+
+    // REGISTRAR EN MYSQL
+    private boolean guardarSolicitudBD(Solicitud solicitud) {
+
+        String sql = "INSERT INTO solicitud "
+                + "(codigo, rutCliente, rutFallecido, codigoServicio, "
+                + "paquete, fechaSolicitud, estado) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection conexion = ConexionBD.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(sql)) {
+
+            ps.setInt(1, solicitud.getCodigo());
+            ps.setString(2, solicitud.getCliente().getRut());
+            ps.setString(3, solicitud.getFallecido().getRut());
+            ps.setInt(4, solicitud.getServicio().getCodigo());
+            ps.setString(5, solicitud.getPaquete());
+            ps.setDate(6, Date.valueOf(solicitud.getFechaSolicitud()));
+            ps.setString(7, solicitud.getEstado());
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException | IllegalArgumentException e) {
+            lblMensaje.setText("Error al guardar solicitud: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // MODIFICAR EN MYSQL
+    private boolean modificarSolicitudBD(Solicitud solicitud) {
+
+        String sql = "UPDATE solicitud SET rutCliente = ?, "
+                + "rutFallecido = ?, codigoServicio = ?, paquete = ?, "
+                + "fechaSolicitud = ?, estado = ? WHERE codigo = ?";
+
+        try (Connection conexion = ConexionBD.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(sql)) {
+
+            ps.setString(1, solicitud.getCliente().getRut());
+            ps.setString(2, solicitud.getFallecido().getRut());
+            ps.setInt(3, solicitud.getServicio().getCodigo());
+            ps.setString(4, solicitud.getPaquete());
+            ps.setDate(5, Date.valueOf(solicitud.getFechaSolicitud()));
+            ps.setString(6, solicitud.getEstado());
+            ps.setInt(7, solicitud.getCodigo());
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException | IllegalArgumentException e) {
+            lblMensaje.setText("Error al modificar solicitud: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ELIMINAR EN MYSQL
+    private boolean eliminarSolicitudBD(int codigo) {
+
+        String sql = "DELETE FROM solicitud WHERE codigo = ?";
+
+        try (Connection conexion = ConexionBD.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(sql)) {
+
+            ps.setInt(1, codigo);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            lblMensaje.setText("Error al eliminar solicitud: " + e.getMessage());
+            return false;
+        }
+    }
+
     @FXML
     public void initialize() {
 
-        cbPaquete.getItems().addAll("Básico", "Medio", "Premium");
+        cbPaquete.getItems().addAll(
+                "Básico",
+                "Medio",
+                "Premium"
+        );
 
         cbEstado.getItems().addAll(
                 "Pendiente",
@@ -101,7 +292,8 @@ public class SolicitudController {
 
         colServicio.setCellValueFactory(datos ->
                 new SimpleStringProperty(
-                        String.valueOf(datos.getValue().getServicio().getCodigo())));
+                        String.valueOf(
+                                datos.getValue().getServicio().getCodigo())));
 
         colPaquete.setCellValueFactory(datos ->
                 new SimpleStringProperty(
@@ -116,17 +308,20 @@ public class SolicitudController {
                         datos.getValue().getEstado()));
 
         tablaSolicitudes.setItems(listaSolicitudes);
+
+        cargarSolicitudes();
     }
 
+    // REGISTRAR SOLICITUD
     @FXML
     public void registrarSolicitud() {
 
-        if (txtCodigo.getText().isEmpty()
-                || txtRutCliente.getText().isEmpty()
-                || txtRutFallecido.getText().isEmpty()
-                || txtCodigoServicio.getText().isEmpty()
+        if (txtCodigo.getText().trim().isEmpty()
+                || txtRutCliente.getText().trim().isEmpty()
+                || txtRutFallecido.getText().trim().isEmpty()
+                || txtCodigoServicio.getText().trim().isEmpty()
                 || cbPaquete.getValue() == null
-                || txtFechaSolicitud.getText().isEmpty()
+                || txtFechaSolicitud.getText().trim().isEmpty()
                 || cbEstado.getValue() == null) {
 
             lblMensaje.setText("Complete todos los datos");
@@ -135,36 +330,50 @@ public class SolicitudController {
 
         try {
 
-            int codigo = Integer.parseInt(txtCodigo.getText());
-            int codigoServicio = Integer.parseInt(txtCodigoServicio.getText());
+            int codigo = Integer.parseInt(txtCodigo.getText().trim());
+            int codigoServicio = Integer.parseInt(
+                    txtCodigoServicio.getText().trim());
 
-            Cliente cliente = new Cliente(
-                    txtRutCliente.getText(),
-                    "Cliente",
-                    "",
-                    0,
-                    "",
-                    "",
-                    ""
-            );
+            if (codigo <= 0 || codigoServicio <= 0) {
+                lblMensaje.setText("Los códigos deben ser mayores que cero");
+                return;
+            }
 
-            Fallecido fallecido = new Fallecido(
-                    txtRutFallecido.getText(),
-                    "Fallecido",
-                    "",
-                    0,
-                    "",
-                    "",
-                    ""
-            );
+            for (Solicitud existente : listaSolicitudes) {
+                if (existente.getCodigo() == codigo) {
+                    lblMensaje.setText("El código de solicitud ya existe");
+                    return;
+                }
+            }
 
-            ServicioFunerario servicio = new ServicioSepultura(
-                    codigoServicio,
-                    "Servicio",
-                    "",
-                    0,
-                    ""
-            );
+            // Validar formato de fecha
+            Date.valueOf(txtFechaSolicitud.getText().trim());
+
+            Persona personaCliente = personaRepository.buscarPorRut(
+                    txtRutCliente.getText().trim());
+
+            Persona personaFallecido = personaRepository.buscarPorRut(
+                    txtRutFallecido.getText().trim());
+
+            if (!(personaCliente instanceof Cliente)) {
+                lblMensaje.setText("El RUT no corresponde a un cliente registrado");
+                return;
+            }
+
+            if (!(personaFallecido instanceof Fallecido)) {
+                lblMensaje.setText("El RUT no corresponde a un fallecido registrado");
+                return;
+            }
+
+            Cliente cliente = (Cliente) personaCliente;
+            Fallecido fallecido = (Fallecido) personaFallecido;
+
+            ServicioFunerario servicio = buscarServicioBD(codigoServicio);
+
+            if (servicio == null) {
+                lblMensaje.setText("El servicio no está registrado");
+                return;
+            }
 
             Solicitud solicitud = new Solicitud(
                     codigo,
@@ -172,9 +381,13 @@ public class SolicitudController {
                     fallecido,
                     servicio,
                     cbPaquete.getValue(),
-                    txtFechaSolicitud.getText(),
+                    txtFechaSolicitud.getText().trim(),
                     cbEstado.getValue()
             );
+
+            if (!guardarSolicitudBD(solicitud)) {
+                return;
+            }
 
             listaSolicitudes.add(solicitud);
 
@@ -185,20 +398,26 @@ public class SolicitudController {
         } catch (NumberFormatException e) {
 
             lblMensaje.setText("Código y servicio deben ser números");
+
+        } catch (IllegalArgumentException e) {
+
+            lblMensaje.setText("La fecha debe tener formato AAAA-MM-DD");
         }
     }
 
+    // BUSCAR SOLICITUD
     @FXML
     public void buscarSolicitud() {
 
-        if (txtCodigo.getText().isEmpty()) {
+        if (txtCodigo.getText().trim().isEmpty()) {
             lblMensaje.setText("Ingrese el código de la solicitud");
             return;
         }
 
         try {
 
-            int codigoBuscar = Integer.parseInt(txtCodigo.getText());
+            int codigoBuscar = Integer.parseInt(
+                    txtCodigo.getText().trim());
 
             for (Solicitud solicitud : listaSolicitudes) {
 
@@ -211,11 +430,17 @@ public class SolicitudController {
                             solicitud.getFallecido().getRut());
 
                     txtCodigoServicio.setText(
-                            String.valueOf(solicitud.getServicio().getCodigo()));
+                            String.valueOf(
+                                    solicitud.getServicio().getCodigo()));
 
                     cbPaquete.setValue(solicitud.getPaquete());
-                    txtFechaSolicitud.setText(solicitud.getFechaSolicitud());
+
+                    txtFechaSolicitud.setText(
+                            solicitud.getFechaSolicitud());
+
                     cbEstado.setValue(solicitud.getEstado());
+
+                    tablaSolicitudes.getSelectionModel().select(solicitud);
 
                     lblMensaje.setText("Solicitud encontrada");
                     return;
@@ -230,51 +455,87 @@ public class SolicitudController {
         }
     }
 
+    // MODIFICAR SOLICITUD
     @FXML
     public void modificarSolicitud() {
 
+        if (txtCodigo.getText().trim().isEmpty()
+                || txtRutCliente.getText().trim().isEmpty()
+                || txtRutFallecido.getText().trim().isEmpty()
+                || txtCodigoServicio.getText().trim().isEmpty()
+                || cbPaquete.getValue() == null
+                || txtFechaSolicitud.getText().trim().isEmpty()
+                || cbEstado.getValue() == null) {
+
+            lblMensaje.setText("Complete todos los datos");
+            return;
+        }
+
         try {
 
-            int codigoBuscar = Integer.parseInt(txtCodigo.getText());
-            int codigoServicio = Integer.parseInt(txtCodigoServicio.getText());
+            int codigoBuscar = Integer.parseInt(
+                    txtCodigo.getText().trim());
+
+            int codigoServicio = Integer.parseInt(
+                    txtCodigoServicio.getText().trim());
+
+            if (codigoBuscar <= 0 || codigoServicio <= 0) {
+                lblMensaje.setText("Los códigos deben ser mayores que cero");
+                return;
+            }
+
+            Date.valueOf(txtFechaSolicitud.getText().trim());
+
+            Persona personaCliente = personaRepository.buscarPorRut(
+                    txtRutCliente.getText().trim());
+
+            Persona personaFallecido = personaRepository.buscarPorRut(
+                    txtRutFallecido.getText().trim());
+
+            if (!(personaCliente instanceof Cliente)) {
+                lblMensaje.setText("Cliente no registrado");
+                return;
+            }
+
+            if (!(personaFallecido instanceof Fallecido)) {
+                lblMensaje.setText("Fallecido no registrado");
+                return;
+            }
+
+            Cliente cliente = (Cliente) personaCliente;
+            Fallecido fallecido = (Fallecido) personaFallecido;
+
+            ServicioFunerario servicio = buscarServicioBD(codigoServicio);
+
+            if (servicio == null) {
+                lblMensaje.setText("El servicio no está registrado");
+                return;
+            }
 
             for (Solicitud solicitud : listaSolicitudes) {
 
                 if (solicitud.getCodigo() == codigoBuscar) {
 
-                    Cliente cliente = new Cliente(
-                            txtRutCliente.getText(),
-                            "Cliente",
-                            "",
-                            0,
-                            "",
-                            "",
-                            ""
+                    Solicitud actualizada = new Solicitud(
+                            codigoBuscar,
+                            cliente,
+                            fallecido,
+                            servicio,
+                            cbPaquete.getValue(),
+                            txtFechaSolicitud.getText().trim(),
+                            cbEstado.getValue()
                     );
 
-                    Fallecido fallecido = new Fallecido(
-                            txtRutFallecido.getText(),
-                            "Fallecido",
-                            "",
-                            0,
-                            "",
-                            "",
-                            ""
-                    );
-
-                    ServicioFunerario servicio = new ServicioSepultura(
-                            codigoServicio,
-                            "Servicio",
-                            "",
-                            0,
-                            ""
-                    );
+                    if (!modificarSolicitudBD(actualizada)) {
+                        return;
+                    }
 
                     solicitud.setCliente(cliente);
                     solicitud.setFallecido(fallecido);
                     solicitud.setServicio(servicio);
                     solicitud.setPaquete(cbPaquete.getValue());
-                    solicitud.setFechaSolicitud(txtFechaSolicitud.getText());
+                    solicitud.setFechaSolicitud(
+                            txtFechaSolicitud.getText().trim());
                     solicitud.setEstado(cbEstado.getValue());
 
                     tablaSolicitudes.refresh();
@@ -289,21 +550,36 @@ public class SolicitudController {
         } catch (NumberFormatException e) {
 
             lblMensaje.setText("Ingrese códigos numéricos válidos");
+
+        } catch (IllegalArgumentException e) {
+
+            lblMensaje.setText("La fecha debe tener formato AAAA-MM-DD");
         }
     }
 
+    // ELIMINAR SOLICITUD
     @FXML
     public void eliminarSolicitud() {
 
+        if (txtCodigo.getText().trim().isEmpty()) {
+            lblMensaje.setText("Ingrese el código de la solicitud");
+            return;
+        }
+
         try {
 
-            int codigoBuscar = Integer.parseInt(txtCodigo.getText());
+            int codigoBuscar = Integer.parseInt(
+                    txtCodigo.getText().trim());
 
             for (int i = 0; i < listaSolicitudes.size(); i++) {
 
                 Solicitud solicitud = listaSolicitudes.get(i);
 
                 if (solicitud.getCodigo() == codigoBuscar) {
+
+                    if (!eliminarSolicitudBD(codigoBuscar)) {
+                        return;
+                    }
 
                     listaSolicitudes.remove(i);
 
@@ -322,6 +598,7 @@ public class SolicitudController {
         }
     }
 
+    // LIMPIAR FORMULARIO
     @FXML
     public void limpiarFormulario() {
 
@@ -334,15 +611,19 @@ public class SolicitudController {
         cbPaquete.getSelectionModel().clearSelection();
         cbEstado.getSelectionModel().clearSelection();
 
+        tablaSolicitudes.getSelectionModel().clearSelection();
+
         lblMensaje.setText("Formulario limpio");
     }
 
+    // VOLVER AL MENÚ
     @FXML
     public void volverMenu(ActionEvent event) {
+
         try {
+
             FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/view/menu-view.fxml")
-            );
+                    getClass().getResource("/view/menu-view.fxml"));
 
             Scene scene = new Scene(loader.load());
 
@@ -353,6 +634,7 @@ public class SolicitudController {
             stage.show();
 
         } catch (IOException e) {
+
             e.printStackTrace();
         }
     }
