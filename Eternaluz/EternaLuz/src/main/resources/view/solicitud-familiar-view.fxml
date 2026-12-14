@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.GridPane?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="cl.eternaluz.controller.SolicitudFamiliarController"
+      spacing="15"
+      styleClass="root"
+      stylesheets="@../css/estilos.css">
+
+    <padding>
+        <Insets top="25" right="30" bottom="25" left="30"/>
+    </padding>
+
+    <Label text="Eterna Luz - Solicitud Familiar"
+           style="-fx-font-size: 25px; -fx-font-weight: bold;"/>
+
+    <Label text="Complete los datos para solicitar un servicio funerario"
+           style="-fx-font-size: 15px;"/>
+
+    <HBox spacing="35">
+
+        <VBox spacing="12" HBox.hgrow="ALWAYS">
+
+            <Label text="Datos del familiar responsable"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+
+            <GridPane hgap="12" vgap="12">
+
+                <Label text="RUT:" GridPane.rowIndex="0"/>
+                <TextField fx:id="txtRutFamiliar"
+                           promptText="Ingrese RUT"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="0"/>
+
+                <Label text="Nombre:" GridPane.rowIndex="1"/>
+                <TextField fx:id="txtNombreFamiliar"
+                           promptText="Nombre completo"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="1"/>
+
+                <Label text="Teléfono:" GridPane.rowIndex="2"/>
+                <TextField fx:id="txtTelefono"
+                           promptText="Teléfono de contacto"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="2"/>
+
+                <Label text="Correo:" GridPane.rowIndex="3"/>
+                <TextField fx:id="txtCorreo"
+                           promptText="Correo electrónico"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="3"/>
+
+            </GridPane>
+
+            <Label text="Datos del fallecido"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+
+            <GridPane hgap="12" vgap="12">
+
+                <Label text="RUT:" GridPane.rowIndex="0"/>
+                <TextField fx:id="txtRutFallecido"
+                           promptText="RUT del fallecido"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="0"/>
+
+                <Label text="Nombre:" GridPane.rowIndex="1"/>
+                <TextField fx:id="txtNombreFallecido"
+                           promptText="Nombre completo"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="1"/>
+
+                <Label text="Apellido:" GridPane.rowIndex="2"/>
+                <TextField fx:id="txtApellidoFallecido"
+                           promptText="Apellido"
+                           GridPane.columnIndex="1"
+                           GridPane.rowIndex="2"/>
+
+            </GridPane>
+
+        </VBox>
+
+        <VBox spacing="12" HBox.hgrow="ALWAYS">
+
+            <Label text="Servicio funerario"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+
+            <Label text="Modalidad:"/>
+            <ComboBox fx:id="cbModalidad"
+                      promptText="Seleccione modalidad"
+                      maxWidth="Infinity"/>
+
+            <Label text="Paquete:"/>
+            <ComboBox fx:id="cbPaquete"
+                      promptText="Seleccione paquete"
+                      maxWidth="Infinity"/>
+
+            <Label text="Observaciones:"/>
+            <TextField fx:id="txtObservaciones"
+                       promptText="Información adicional"
+                       maxWidth="Infinity"/>
+
+        </VBox>
+
+    </HBox>
+
+    <HBox spacing="12">
+
+        <Button text="Enviar solicitud"
+                onAction="#enviarSolicitud"/>
+
+        <Button text="Limpiar"
+                onAction="#limpiarFormulario"/>
+
+        <Button text="Volver al menú"
+                onAction="#volverMenu"/>
+
+    </HBox>
+
+    <Label fx:id="lblMensaje"
+           text=""/>
+
+</VBox>

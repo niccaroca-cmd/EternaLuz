@@ -54,6 +54,18 @@
                 prefHeight="45"
                 style="-fx-font-size: 16px;"/>
 
+        <Button text="Solicitud Familiar"
+                onAction="#abrirSolicitudFamiliar"
+                prefWidth="350"
+                prefHeight="45"
+                style="-fx-font-size: 16px;"/>
+
+        <Button text="Resumen del Sistema"
+                onAction="#abrirResumen"
+                prefWidth="350"
+                prefHeight="45"
+                style="-fx-font-size: 16px;"/>
+
         <Button text="Salir"
                 onAction="#salir"
                 prefWidth="350"

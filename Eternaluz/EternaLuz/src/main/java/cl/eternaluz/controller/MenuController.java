@@ -26,6 +26,16 @@ public class MenuController {
         cambiarPantalla("/view/solicitudes-view.fxml", event);
     }
 
+    @FXML
+    public void abrirSolicitudFamiliar(ActionEvent event) {
+        cambiarPantalla("/view/solicitud-familiar-view.fxml", event);
+    }
+
+    @FXML
+    public void abrirResumen(ActionEvent event) {
+        cambiarPantalla("/view/resumen-view.fxml", event);
+    }
+
     private void cambiarPantalla(String archivoFXML, ActionEvent event) {
 
         try {
